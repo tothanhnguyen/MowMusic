@@ -1,0 +1,71 @@
+.switcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: 4px 10px;
+  font-size: 12px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.chipActive {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.renameInput {
+  width: 96px;
+  padding: 4px 8px;
+  font-size: 12px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+}
+
+.addButton {
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.actions button {
+  padding: 4px 8px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.lengthToggle {
+  display: flex;
+  gap: 2px;
+  margin-left: 4px;
+}
+
+.lengthToggle .lengthActive {
+  background: var(--accent);
+  color: var(--bg);
+}

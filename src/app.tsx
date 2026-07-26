@@ -7,6 +7,7 @@
 import { useEffect } from 'react';
 import { startEngineSync } from './audio/engine-sync';
 import { AudioUnlockOverlay } from './components/common/audio-unlock-overlay';
+import { PatternView } from './components/sequencer/pattern-view';
 import { TransportBar } from './components/transport/transport-bar';
 import { useKeyboardShortcuts } from './hooks/use-keyboard-shortcuts';
 import { useProjectStore } from './store/project-store';
@@ -21,6 +22,7 @@ export function App() {
   }, []);
 
   const activeTab = useProjectStore((s) => s.activeTab);
+  const setActiveTab = useProjectStore((s) => s.setActiveTab);
 
   return (
     <div className={styles.app}>
@@ -28,10 +30,24 @@ export function App() {
 
       <main className={styles.main}>
         <nav className={styles.tabs}>
-          <span className={activeTab === 'pattern' ? styles.tabActive : styles.tab}>Pattern</span>
-          <span className={activeTab === 'song' ? styles.tabActive : styles.tab}>Song</span>
+          <button
+            type="button"
+            className={activeTab === 'pattern' ? styles.tabActive : styles.tab}
+            onClick={() => setActiveTab('pattern')}
+          >
+            Pattern
+          </button>
+          <button
+            type="button"
+            className={activeTab === 'song' ? styles.tabActive : styles.tab}
+            onClick={() => setActiveTab('song')}
+          >
+            Song
+          </button>
         </nav>
-        <div className={styles.tabContent}>{/* Step grid / arrangement — phase 2+ */}</div>
+        <div className={styles.tabContent}>
+          {activeTab === 'pattern' ? <PatternView /> : /* Song mode arrangement — phase 4 */ null}
+        </div>
       </main>
 
       <div className={styles.mixerDrawer}>{/* Mixer channel strips — phase 4 */}</div>
