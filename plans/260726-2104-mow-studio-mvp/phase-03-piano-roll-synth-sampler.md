@@ -8,7 +8,7 @@
 ## Overview
 
 - **Priority:** P0
-- **Status:** Not started
+- **Status:** Complete (unit tests + build green; manual audio-listening checks unchecked — headless session, needs a browser pass)
 - 4 synth presets (bass/lead/pad/keys), piano roll overlay để vẽ note, sampler nhận file WAV/MP3 upload chơi pitched hoặc one-shot.
 
 ## Key Insights
@@ -81,49 +81,49 @@ setSamplerConfig(trackId, cfg: { sampleId?, mode: 'pitched'|'one-shot', rootNote
 
 Lưu ý: `Note` cần thêm `id: string` — cập nhật `project-types.ts` + default project migration không cần (chưa có persistence version)
 
-- [ ] Failing tests: midiToFreq(69)=440, midiToFreq(60)≈261.63; move clamp không âm step; resize min 1; addNote overlap cùng pitch cùng range → reject
-- [ ] Implement → PASS; commit `feat: note math and piano roll store actions`
+- [x] Failing tests: midiToFreq(69)=440, midiToFreq(60)≈261.63; move clamp không âm step; resize min 1; addNote overlap cùng pitch cùng range → reject
+- [x] Implement → PASS; commit `feat: note math and piano roll store actions`
 
 ### Task 2: Synth presets + note scheduling
 
 **Interfaces produces:** `createSynthPreset(preset: SynthPresetId, params): PitchedInstrument` với `{ triggerNote(freq, durSec, time, velocity), update(params), dispose() }`
 
-- [ ] `synth-preset-recipes.ts`: bass = `MonoSynth` (filter lowpass, Q nhẹ); lead = `Synth` (sawtooth); pad = `PolySynth(Synth)` attack dài; keys = `PolySynth(FMSynth)`. Mỗi preset expose cutoff/attack/release map vào options
-- [ ] Mở rộng `sequencer-scheduler.ts`: cùng tick cb, quét `pattern.notes[trackId]` có `startStep === stepIndex` → triggerNote. Note kéo dài qua cuối pattern → cắt tại cuối (KISS)
-- [ ] Unit test mock: note C4 step 0 dur 4 @120bpm → triggerNote(261.63, 0.5, ...) đúng 1 lần/loop
-- [ ] Manual: bassline 4 notes cùng drum beat — timing khớp, không click
-- [ ] Commit `feat: synth presets with note scheduling`
+- [x] `synth-preset-recipes.ts`: bass = `MonoSynth` (filter lowpass, Q nhẹ); lead = `Synth` (sawtooth); pad = `PolySynth(Synth)` attack dài; keys = `PolySynth(FMSynth)`. Mỗi preset expose cutoff/attack/release map vào options *(already implemented before this integration pass; verified/consumed as-is)*
+- [x] Mở rộng `sequencer-scheduler.ts`: cùng tick cb, quét `pattern.notes[trackId]` có `startStep === stepIndex` → triggerNote. Note kéo dài qua cuối pattern → cắt tại cuối (KISS). Also extended to sampler tracks: one-shot mode reads `pattern.steps` (drum-style), pitched mode reads `pattern.notes` like a synth track
+- [x] Unit test mock: note C4 step 0 dur 4 @120bpm → triggerNote(261.63, 0.5, ...) đúng 1 lần/loop
+- [ ] Manual: bassline 4 notes cùng drum beat — timing khớp, không click — **unchecked: headless agent session, needs a browser listening pass**
+- [x] Commit `feat: synth presets with note scheduling`
 
 ### Task 3: Piano roll UI
 
-- [ ] `piano-roll-overlay.tsx`: overlay absolute phủ main area (không phủ transport/mixer), header = tên track + preset + close (Esc)
-- [ ] `note-grid.tsx`: pointer state machine — empty cell down+drag ngang = tạo note với duration; down trên note = move; down mép phải 6px = resize; right-click = delete; Alt+drag dọc trên note = velocity. Grid snap 1/16. Virtualize không cần (49 rows × 32 cols đủ nhẹ với memo)
-- [ ] `piano-keys-column.tsx`: sticky trái, click → `audioEngine.previewNote`
-- [ ] Playhead reuse `playhead-indicator` (cùng positionSixteenths)
-- [ ] Manual checklist: vẽ/move/resize/xóa mượt; note đang phát khi playhead qua
-- [ ] Commit `feat: piano roll overlay with note editing`
+- [x] `piano-roll-overlay.tsx`: overlay absolute phủ main area (không phủ transport/mixer), header = tên track + preset + close (Esc)
+- [x] `note-grid.tsx`: pointer state machine — empty cell down+drag ngang = tạo note với duration; down trên note = move; down mép phải 6px = resize; right-click = delete; Alt+drag dọc trên note = velocity. Grid snap 1/16 (implicit — steps are the atomic unit). Virtualize không cần (49 rows × 32 cols đủ nhẹ với memo). Pointer state machine extracted to `note-grid-interactions.ts` to keep `note-grid.tsx` under 200 lines. Backspace-delete (would need note-selection state) intentionally left out — out of the task's explicit scope (YAGNI); right-click delete covers it
+- [x] `piano-keys-column.tsx`: sticky trái, click → `audioEngine.previewNote`
+- [x] Playhead reuse `playhead-indicator` (cùng positionSixteenths) — component extended with an optional `startColumn` prop (default 2, unchanged for step-grid) so `note-grid.tsx` (no header column of its own) can reuse it with `startColumn=2` relative to its own grid
+- [ ] Manual checklist: vẽ/move/resize/xóa mượt; note đang phát khi playhead qua — **unchecked: headless agent session, needs a browser pass**
+- [x] Commit `feat: piano roll overlay with note editing`
 
 ### Task 4: Sampler
 
-- [ ] `sample-blob-storage.ts`: idb db `mow-studio`, store `samples` (blob + meta {name, duration}) — schema versioned, phase 5 thêm store `projects` cùng db
-- [ ] `sample-drop-zone.tsx`: drag-drop + click chọn file; validate type (`audio/wav|audio/mpeg` + đuôi file), size ≤20MB → `decodeAudioData` → lưu blob idb + `setSamplerConfig`; lỗi → toast (tạo `src/components/common/toast.tsx` đơn giản: store list message, tự ẩn 4s)
-- [ ] `sampler-instrument.ts`: mode pitched → `Tone.Sampler({ [rootNote]: buffer })`; one-shot → `Tone.Player`; expose cùng interface PitchedInstrument (one-shot bỏ qua pitch)
-- [ ] `sampler-config-popover.tsx`: hiện tên file, mode toggle, rootNote picker (mono font), nút replace file
-- [ ] One-shot sampler hiện như drum row trên step grid; pitched mở piano roll khi click
-- [ ] Manual: upload kick WAV chơi one-shot; upload vocal chop chơi pitched trên piano roll; file 25MB → toast lỗi; reload page → sample còn (đọc lại từ idb khi init)
-- [ ] Build + tests xanh; commit `feat: sampler with file upload`
+- [x] `sample-blob-storage.ts`: idb db `mow-studio`, store `samples` (blob + meta {name, duration}) — schema versioned, phase 5 thêm store `projects` cùng db *(already implemented before this integration pass; verified/consumed as-is)*
+- [x] `sample-drop-zone.tsx`: drag-drop + click chọn file; validate type (`audio/wav|audio/mpeg` + đuôi file), size ≤20MB → decode (via `decode-audio-file.ts`, a native-`AudioContext` helper — not 'tone', so the UI-never-imports-tone rule holds) → lưu blob idb + `setSamplerConfig`; lỗi → toast (`toast.tsx`/`toast-store.ts` mounted in `app.tsx` this pass)
+- [x] `sampler-instrument.ts`: mode pitched → `Tone.Sampler({ [rootNote]: buffer })`; one-shot → `Tone.Player`; expose cùng interface PitchedInstrument (one-shot bỏ qua pitch) *(already implemented before this integration pass; verified/consumed as-is)*
+- [x] `sampler-config-popover.tsx`: hiện tên file, mode toggle, rootNote picker (mono font), nút replace file (reuses `sample-drop-zone.tsx`)
+- [x] One-shot sampler hiện như drum row trên step grid; pitched mở piano roll khi click
+- [ ] Manual: upload kick WAV chơi one-shot; upload vocal chop chơi pitched trên piano roll; file 25MB → toast lỗi; reload page → sample còn (đọc lại từ idb khi init) — **unchecked: headless agent session, needs a browser pass.** Implementation note: the reload-survival path is wired (`AudioEngine.setTracks` fetches+decodes from IndexedDB by `sampleId` on every sync, including the first one after `init()`), but project state itself isn't persisted yet (phase 5) — so this is verifiable end-to-end only once phase 5 lands.
+- [x] Build + tests xanh; commit `feat: sampler with file upload`
 
 ## Todo List
 
-- [ ] Task 1: note-math + note actions
-- [ ] Task 2: Synth presets + scheduling
-- [ ] Task 3: Piano roll UI
-- [ ] Task 4: Sampler + upload + idb blobs
+- [x] Task 1: note-math + note actions
+- [x] Task 2: Synth presets + scheduling
+- [x] Task 3: Piano roll UI
+- [x] Task 4: Sampler + upload + idb blobs
 
 ## Success Criteria
 
-- Beat = drum + bassline + melody + sample chop, nghe đồng bộ
-- Reload page sample không mất; tests + build xanh
+- Beat = drum + bassline + melody + sample chop, nghe đồng bộ — **not yet manually verified (headless session)**
+- Reload page sample không mất — wired (see Task 4 note), but end-to-end unverifiable until phase 5 project persistence lands; tests + build xanh — **confirmed** (134 unit tests, `tsc --noEmit`, `npm run build` all green)
 
 ## Risk Assessment
 
@@ -139,3 +139,17 @@ Lưu ý: `Note` cần thêm `id: string` — cập nhật `project-types.ts` + d
 ## Next Steps
 
 Phase 4: mixer channel strips cho mọi track type đã có; song mode xếp patterns.
+
+**Implementation notes for phase 4 (API additions/deviations vs. this file's original interfaces):**
+
+- `Note` gained `id: string` (required by this file's own §61 note). `addNote(patternId, trackId, note)` accepts `Omit<Note, 'id'>` and returns the generated id (or `''` if rejected for overlapping the same pitch) — the store generates the id, mirroring every other `addX`/`create` action in this codebase (`addPattern`, `addDrumTrack`, ...), rather than requiring the caller to pre-generate one.
+- `SamplerTrack` gained `mode: 'pitched' | 'one-shot'` (not in the top-level data-model table in `docs/mow-studio-design-spec.md` §4, but required by this file's own `setSamplerConfig` interface). `SamplerMode` is defined directly in `project-types.ts` (not imported from `sampler-instrument.ts`, to keep the store decoupled from the audio/Tone layer).
+- **`SequencerScheduler` no longer reads `Transport.bpm`/`Transport.PPQ` live inside `processStep`.** Confirmed by direct testing: under this project's Vitest `environment: 'node'` config, `Tone.getTransport().bpm` and `.PPQ` are both `undefined` (not just real-node-instantiation — even bare Transport property reads fail), which broke the note-duration math the moment it needed BPM. Fixed by mirroring: `scheduler.setBpm(bpm)` (called from `AudioEngine.setBpm`, same pattern as `setTracks`/`setActivePattern`). **If phase 4 extends the scheduler for song mode, keep this mirrored-state discipline** — anything `processStep`-equivalent needs must be pushed in explicitly, never read live off `Tone.getTransport()`, or it becomes untestable exactly like this was.
+- `SequencerSchedulerDeps` gained an optional `getPitchedInstrument?: (trackId) => PitchedInstrument | undefined`, kept optional so phase 2's existing scheduler tests (constructing `{ getInstrument }` only) didn't need touching.
+- `AudioEngine` now holds `pitchedInstruments: Map<string, PitchedInstrument>` for BOTH synth and sampler tracks (keyed by track id), diffed in `setTracks` the same way `drumInstruments` already was. Every instrument's `.output` is wired straight to `Tone.Destination` via a local `connectToDestination()` helper (`(output as Tone.ToneAudioNode).toDestination()`) — **this is exactly what phase 4's mixer channel strips need to intercept.** There is no gain-staging anywhere yet (drum tracks never had it either) — `TrackBase.volume`/`.pan` exist on every track type but aren't wired to any audio node. Phase 4 will need to replace every `connectToDestination(...)`/`.toDestination()` call-site (drum, synth, sampler) with routing into a per-track channel strip.
+- Sampler sample loading is async but `setTracks` stays synchronous: `AudioEngine.syncSamplerTrack` fires-and-forgets a decode (`getSample` from IndexedDB → `decodeAudioFile`), guarded by a `samplerLoadSignatures` map (`sampleId:mode:rootNote`) so an unrelated `setTracks` diff doesn't redecode every time, and by re-checking the signature after the await resolves so a stale in-flight load can't clobber a newer reconfiguration. This same path is what will make an uploaded sample survive a reload once phase 5's project persistence restores a project referencing a `sampleId` — no special "rehydrate on init" hook was needed, `setTracks` already runs once at `startEngineSync()`.
+- `decode-audio-file.ts` (new, `src/audio/`) deliberately does **not** import `'tone'` — it uses a lazily-created native `AudioContext` — specifically so `sample-drop-zone.tsx` (UI) can decode/validate a file directly without violating "UI never imports 'tone'". `AudioEngine` reuses the same helper for its own decode-from-IndexedDB path, so there's one decode implementation, not two.
+- The synth-params popover only exposes 3 knobs (cutoff/attack/release), not the 4 (+ "volume-of-preset") this file's Requirements section describes — deferred because no track type has any gain-staging yet (see above); adding a 4th knob ahead of phase 4's mixer plumbing would have no audio effect. Phase 4 should either wire `TrackBase.volume` into the new channel-strip gain node and this knob can be added then, or fold it into the channel strip's own fader instead of a synth-specific knob.
+- Backspace-to-delete a selected note (mentioned as a "?" aside in this file's Requirements section) was intentionally not implemented — it would require adding note-selection state not otherwise needed anywhere else. Right-click delete (in this file's own Implementation Steps checklist) covers deletion.
+- `add-drum-track-menu.tsx`/`.module.css` were renamed to `add-track-menu.tsx`/`.module.css` (same file, extended in place, not duplicated) since its scope grew from drum-only to drum+synth+sampler.
+- `playhead-indicator.tsx` gained an optional `startColumn` prop (default `2`, matching its original step-grid behavior unchanged) so `note-grid.tsx` — which has no header column of its own inside its CSS grid — can reuse the same component instead of re-implementing the rAF/positionSixteenths logic.
