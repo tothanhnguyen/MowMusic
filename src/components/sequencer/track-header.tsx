@@ -6,9 +6,11 @@
  */
 
 import { useState } from 'react';
+import { SamplerConfigPopover } from '../sampler/sampler-config-popover';
 import { useProjectStore } from '../../store/project-store';
 import type { Track } from '../../store/project-types';
 import { DrumParamsPopover } from './drum-params-popover';
+import { SynthParamsPopover } from './synth-params-popover';
 import styles from './track-header.module.css';
 
 export interface TrackHeaderProps {
@@ -21,7 +23,7 @@ export function TrackHeader({ track }: TrackHeaderProps) {
   const removeTrack = useProjectStore((s) => s.removeTrack);
   const [popoverOpen, setPopoverOpen] = useState(false);
 
-  const canOpenParams = track.kind === 'drum';
+  const canOpenParams = track.kind === 'drum' || track.kind === 'synth' || track.kind === 'sampler';
 
   return (
     <div className={styles.header}>
@@ -60,8 +62,10 @@ export function TrackHeader({ track }: TrackHeaderProps) {
         </button>
       </div>
 
-      {popoverOpen && track.kind === 'drum' && (
-        <DrumParamsPopover track={track} onClose={() => setPopoverOpen(false)} />
+      {popoverOpen && track.kind === 'drum' && <DrumParamsPopover track={track} onClose={() => setPopoverOpen(false)} />}
+      {popoverOpen && track.kind === 'synth' && <SynthParamsPopover track={track} onClose={() => setPopoverOpen(false)} />}
+      {popoverOpen && track.kind === 'sampler' && (
+        <SamplerConfigPopover track={track} onClose={() => setPopoverOpen(false)} />
       )}
     </div>
   );
