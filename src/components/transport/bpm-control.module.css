@@ -1,0 +1,36 @@
+.control {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 10px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.value {
+  font-size: 18px;
+  font-weight: 700;
+  min-width: 2.5ch;
+  text-align: right;
+}
+
+.unit {
+  font-size: 10px;
+  color: var(--ink-muted);
+  letter-spacing: 0.04em;
+}
+
+.input {
+  width: 5ch;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+  font-size: 18px;
+  padding: 4px 10px;
+  text-align: right;
+}
