@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SequencerScheduler } from '../src/audio/sequencer-scheduler';
 import type { DrumInstrument } from '../src/audio/instruments/drum-synth-factory';
-import type { DrumTrack, Pattern, StepData } from '../src/store/project-types';
+import type { PitchedInstrument } from '../src/audio/instruments/synth-preset-factory';
+import type { DrumTrack, Note, Pattern, SamplerTrack, StepData, SynthTrack } from '../src/store/project-types';
 
 function makeTrack(overrides: Partial<DrumTrack> = {}): DrumTrack {
   return {
@@ -20,16 +21,60 @@ function makeTrack(overrides: Partial<DrumTrack> = {}): DrumTrack {
   };
 }
 
+function makeSynthTrack(overrides: Partial<SynthTrack> = {}): SynthTrack {
+  return {
+    id: overrides.id ?? 'track-synth',
+    name: 'Lead',
+    color: 'var(--track-2)',
+    volume: 0,
+    pan: 0,
+    mute: false,
+    solo: false,
+    effects: [],
+    kind: 'synth',
+    preset: 'lead',
+    synthParams: {},
+    ...overrides,
+  };
+}
+
+function makeSamplerTrack(overrides: Partial<SamplerTrack> = {}): SamplerTrack {
+  return {
+    id: overrides.id ?? 'track-sampler',
+    name: 'Sampler',
+    color: 'var(--track-3)',
+    volume: 0,
+    pan: 0,
+    mute: false,
+    solo: false,
+    effects: [],
+    kind: 'sampler',
+    sampleId: 'sample-1',
+    mode: 'one-shot',
+    rootNote: 60,
+    playbackParams: {},
+    ...overrides,
+  };
+}
+
 function makeSteps(length: number, activeIndexes: number[]): StepData[] {
   return Array.from({ length }, (_, i) => ({ active: activeIndexes.includes(i), velocity: 0.8 }));
 }
 
-function makePattern(steps: Record<string, StepData[]>, length = 16): Pattern {
-  return { id: 'pattern-1', name: 'Pattern 1', length, steps, notes: {} };
+function makeNote(overrides: Partial<Note> = {}): Note {
+  return { id: 'note-1', pitch: 60, startStep: 0, duration: 4, velocity: 0.8, ...overrides };
+}
+
+function makePattern(steps: Record<string, StepData[]>, length = 16, notes: Record<string, Note[]> = {}): Pattern {
+  return { id: 'pattern-1', name: 'Pattern 1', length, steps, notes };
 }
 
 function makeMockInstrument(): DrumInstrument {
   return { trigger: vi.fn(), update: vi.fn(), dispose: vi.fn() };
+}
+
+function makeMockPitchedInstrument(): PitchedInstrument {
+  return { triggerNote: vi.fn(), update: vi.fn(), dispose: vi.fn(), output: {} };
 }
 
 describe('SequencerScheduler.processStep', () => {
@@ -119,5 +164,96 @@ describe('SequencerScheduler.processStep', () => {
   it('is a no-op before setActivePattern is called', () => {
     const scheduler = new SequencerScheduler({ getInstrument: () => undefined });
     expect(() => scheduler.processStep(0, 0)).not.toThrow();
+  });
+});
+
+describe('SequencerScheduler.processStep — piano-roll notes', () => {
+  it('triggers a synth note exactly once when the transport crosses its start step (C4 step 0 dur 4 @120bpm)', () => {
+    const synth = makeSynthTrack();
+    const instrument = makeMockPitchedInstrument();
+    const scheduler = new SequencerScheduler({
+      getInstrument: () => undefined,
+      getPitchedInstrument: () => instrument,
+    });
+
+    scheduler.setTracks([synth]);
+    scheduler.setActivePattern(makePattern({}, 16, { [synth.id]: [makeNote({ pitch: 60, startStep: 0, duration: 4, velocity: 0.9 })] }));
+
+    for (let step = 0; step < 16; step += 1) {
+      scheduler.processStep(step, step * 0.1);
+    }
+
+    expect(instrument.triggerNote).toHaveBeenCalledTimes(1);
+    expect(instrument.triggerNote).toHaveBeenCalledWith(expect.closeTo(261.6256, 3), 0.5, 0, 0.9);
+  });
+
+  it('does not re-trigger a note on steps other than its startStep', () => {
+    const synth = makeSynthTrack();
+    const instrument = makeMockPitchedInstrument();
+    const scheduler = new SequencerScheduler({ getInstrument: () => undefined, getPitchedInstrument: () => instrument });
+
+    scheduler.setTracks([synth]);
+    scheduler.setActivePattern(makePattern({}, 16, { [synth.id]: [makeNote({ startStep: 4, duration: 2 })] }));
+
+    scheduler.processStep(0, 0);
+    scheduler.processStep(5, 0.5);
+
+    expect(instrument.triggerNote).not.toHaveBeenCalled();
+  });
+
+  it('cuts a note duration off at the end of the pattern instead of wrapping', () => {
+    const synth = makeSynthTrack();
+    const instrument = makeMockPitchedInstrument();
+    const scheduler = new SequencerScheduler({ getInstrument: () => undefined, getPitchedInstrument: () => instrument });
+
+    scheduler.setTracks([synth]);
+    // pattern length 16, note starts at 14 with duration 8 -> cut to 2 steps = 0.25s @120bpm
+    scheduler.setActivePattern(makePattern({}, 16, { [synth.id]: [makeNote({ startStep: 14, duration: 8 })] }));
+
+    scheduler.processStep(14, 1.4);
+
+    expect(instrument.triggerNote).toHaveBeenCalledTimes(1);
+    const [, durationSec] = (instrument.triggerNote as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(durationSec).toBeCloseTo(0.25, 6);
+  });
+
+  it('respects mute/solo for synth tracks the same as drum tracks', () => {
+    const synth = makeSynthTrack({ mute: true });
+    const instrument = makeMockPitchedInstrument();
+    const scheduler = new SequencerScheduler({ getInstrument: () => undefined, getPitchedInstrument: () => instrument });
+
+    scheduler.setTracks([synth]);
+    scheduler.setActivePattern(makePattern({}, 16, { [synth.id]: [makeNote({ startStep: 0 })] }));
+
+    scheduler.processStep(0, 0);
+
+    expect(instrument.triggerNote).not.toHaveBeenCalled();
+  });
+
+  it('one-shot sampler tracks trigger from pattern.steps (drum-style), ignoring pattern.notes', () => {
+    const sampler = makeSamplerTrack({ mode: 'one-shot' });
+    const instrument = makeMockPitchedInstrument();
+    const scheduler = new SequencerScheduler({ getInstrument: () => undefined, getPitchedInstrument: () => instrument });
+
+    scheduler.setTracks([sampler]);
+    scheduler.setActivePattern(makePattern({ [sampler.id]: makeSteps(16, [0, 8]) }, 16));
+
+    scheduler.processStep(0, 0);
+    scheduler.processStep(8, 0.8);
+
+    expect(instrument.triggerNote).toHaveBeenCalledTimes(2);
+  });
+
+  it('pitched sampler tracks trigger from pattern.notes like a synth track', () => {
+    const sampler = makeSamplerTrack({ mode: 'pitched' });
+    const instrument = makeMockPitchedInstrument();
+    const scheduler = new SequencerScheduler({ getInstrument: () => undefined, getPitchedInstrument: () => instrument });
+
+    scheduler.setTracks([sampler]);
+    scheduler.setActivePattern(makePattern({}, 16, { [sampler.id]: [makeNote({ startStep: 0, duration: 4 })] }));
+
+    scheduler.processStep(0, 0);
+
+    expect(instrument.triggerNote).toHaveBeenCalledTimes(1);
   });
 });
