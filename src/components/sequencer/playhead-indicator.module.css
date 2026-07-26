@@ -1,0 +1,13 @@
+.overlay {
+  position: relative;
+  pointer-events: none;
+}
+
+.bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent);
+  opacity: 0.16;
+  border-left: 2px solid var(--accent);
+  will-change: transform;
+}
