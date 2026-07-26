@@ -18,11 +18,14 @@ export interface StepData {
 
 /** One piano-roll note. pitch is a MIDI note number (0–127). */
 export interface Note {
+  id: string;
   pitch: number;
   startStep: number;
   duration: number;
   velocity: number;
 }
+
+export type SamplerMode = 'pitched' | 'one-shot';
 
 export type EffectType = 'reverb' | 'delay' | 'eq3' | 'compressor';
 
@@ -59,6 +62,8 @@ export interface SynthTrack extends TrackBase {
 export interface SamplerTrack extends TrackBase {
   kind: 'sampler';
   sampleId: string | null;
+  /** 'pitched' plays back on the piano roll (re-pitched from rootNote); 'one-shot' triggers on the step grid like a drum. */
+  mode: SamplerMode;
   rootNote: number;
   playbackParams: Record<string, number>;
 }

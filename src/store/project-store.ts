@@ -11,19 +11,23 @@ import { createDefaultProject } from './create-default-project';
 import {
   clamp,
   clamp01,
+  clampMidi,
   clonePatternBody,
   createDrumTrack,
   createEmptyPattern,
+  createSamplerTrack,
+  createSynthTrack,
   emptySteps,
   generateId,
   getAudibleTrackIds as getAudibleTrackIdsPure,
   MAX_DRUM_TRACKS,
   nextTrackColor,
+  notesOverlap,
   omitKey,
   resizePatternSteps,
   truncateName,
 } from './pattern-mutations';
-import type { DrumType, Project, Track } from './project-types';
+import type { Note, Project, SamplerMode, SynthPresetId, DrumType, Track } from './project-types';
 
 export const BPM_MIN = 40;
 export const BPM_MAX = 240;
@@ -34,6 +38,13 @@ export const getAudibleTrackIds = getAudibleTrackIdsPure;
 
 export type ActiveTab = 'pattern' | 'song';
 export type DrumParamName = 'pitch' | 'decay' | 'tone';
+export type SynthParamName = 'cutoff' | 'attack' | 'release';
+
+export interface SamplerConfigInput {
+  sampleId?: string | null;
+  mode: SamplerMode;
+  rootNote?: number;
+}
 
 export interface ProjectStoreState {
   project: Project;
@@ -67,6 +78,17 @@ export interface ProjectStoreState {
   setDrumParam: (trackId: string, param: DrumParamName, value: number) => void;
   toggleMute: (trackId: string) => void;
   toggleSolo: (trackId: string) => void;
+
+  addNote: (patternId: string, trackId: string, note: Omit<Note, 'id'>) => string;
+  moveNote: (patternId: string, trackId: string, noteId: string, dPitch: number, dStep: number) => void;
+  resizeNote: (patternId: string, trackId: string, noteId: string, duration: number) => void;
+  deleteNote: (patternId: string, trackId: string, noteId: string) => void;
+  setNoteVelocity: (patternId: string, trackId: string, noteId: string, velocity: number) => void;
+
+  addSynthTrack: (preset: SynthPresetId) => string;
+  addSamplerTrack: () => string;
+  setSynthParam: (trackId: string, param: SynthParamName, value: number) => void;
+  setSamplerConfig: (trackId: string, cfg: SamplerConfigInput) => void;
 }
 
 export const useProjectStore = create<ProjectStoreState>()(
@@ -245,6 +267,150 @@ export const useProjectStore = create<ProjectStoreState>()(
           project: {
             ...state.project,
             tracks: state.project.tracks.map((t) => (t.id === trackId ? { ...t, solo: !t.solo } : t)),
+          },
+        })),
+
+      addNote: (patternId, trackId, note) => {
+        let newId = '';
+        set((state) => {
+          const pattern = state.project.patterns.find((p) => p.id === patternId);
+          if (!pattern) return state;
+
+          const startStep = clamp(Math.round(note.startStep), 0, Math.max(0, pattern.length - 1));
+          const duration = clamp(Math.round(note.duration), 1, pattern.length - startStep);
+          const candidate = { pitch: clampMidi(note.pitch), startStep, duration, velocity: clamp01(note.velocity) };
+
+          const existing = pattern.notes[trackId] ?? [];
+          if (existing.some((n) => notesOverlap(n, candidate))) return state; // reject: same pitch, overlapping range
+
+          newId = generateId('note');
+          const nextNotes = [...existing, { id: newId, ...candidate }];
+          return {
+            project: {
+              ...state.project,
+              patterns: state.project.patterns.map((p) =>
+                p.id === patternId ? { ...p, notes: { ...p.notes, [trackId]: nextNotes } } : p
+              ),
+            },
+          };
+        });
+        return newId;
+      },
+
+      moveNote: (patternId, trackId, noteId, dPitch, dStep) =>
+        set((state) => ({
+          project: {
+            ...state.project,
+            patterns: state.project.patterns.map((pattern) => {
+              if (pattern.id !== patternId) return pattern;
+              const notes = pattern.notes[trackId];
+              const note = notes?.find((n) => n.id === noteId);
+              if (!notes || !note) return pattern;
+
+              const pitch = clampMidi(note.pitch + dPitch);
+              const startStep = clamp(note.startStep + dStep, 0, Math.max(0, pattern.length - note.duration));
+              const nextNotes = notes.map((n) => (n.id === noteId ? { ...n, pitch, startStep } : n));
+              return { ...pattern, notes: { ...pattern.notes, [trackId]: nextNotes } };
+            }),
+          },
+        })),
+
+      resizeNote: (patternId, trackId, noteId, duration) =>
+        set((state) => ({
+          project: {
+            ...state.project,
+            patterns: state.project.patterns.map((pattern) => {
+              if (pattern.id !== patternId) return pattern;
+              const notes = pattern.notes[trackId];
+              const note = notes?.find((n) => n.id === noteId);
+              if (!notes || !note) return pattern;
+
+              const nextDuration = clamp(Math.round(duration), 1, pattern.length - note.startStep);
+              const nextNotes = notes.map((n) => (n.id === noteId ? { ...n, duration: nextDuration } : n));
+              return { ...pattern, notes: { ...pattern.notes, [trackId]: nextNotes } };
+            }),
+          },
+        })),
+
+      deleteNote: (patternId, trackId, noteId) =>
+        set((state) => ({
+          project: {
+            ...state.project,
+            patterns: state.project.patterns.map((pattern) =>
+              pattern.id === patternId
+                ? { ...pattern, notes: { ...pattern.notes, [trackId]: (pattern.notes[trackId] ?? []).filter((n) => n.id !== noteId) } }
+                : pattern
+            ),
+          },
+        })),
+
+      setNoteVelocity: (patternId, trackId, noteId, velocity) =>
+        set((state) => ({
+          project: {
+            ...state.project,
+            patterns: state.project.patterns.map((pattern) => {
+              if (pattern.id !== patternId) return pattern;
+              const notes = pattern.notes[trackId];
+              if (!notes) return pattern;
+              const nextNotes = notes.map((n) => (n.id === noteId ? { ...n, velocity: clamp01(velocity) } : n));
+              return { ...pattern, notes: { ...pattern.notes, [trackId]: nextNotes } };
+            }),
+          },
+        })),
+
+      addSynthTrack: (preset) => {
+        const id = generateId('track');
+        set((state) => {
+          const track = createSynthTrack(id, preset, nextTrackColor(state.project.tracks.length));
+          const patterns = state.project.patterns.map((pattern) => ({
+            ...pattern,
+            steps: { ...pattern.steps, [id]: emptySteps(pattern.length) },
+            notes: { ...pattern.notes, [id]: [] },
+          }));
+          return { project: { ...state.project, tracks: [...state.project.tracks, track], patterns } };
+        });
+        return id;
+      },
+
+      addSamplerTrack: () => {
+        const id = generateId('track');
+        set((state) => {
+          const track = createSamplerTrack(id, nextTrackColor(state.project.tracks.length));
+          const patterns = state.project.patterns.map((pattern) => ({
+            ...pattern,
+            steps: { ...pattern.steps, [id]: emptySteps(pattern.length) },
+            notes: { ...pattern.notes, [id]: [] },
+          }));
+          return { project: { ...state.project, tracks: [...state.project.tracks, track], patterns } };
+        });
+        return id;
+      },
+
+      setSynthParam: (trackId, param, value) =>
+        set((state) => ({
+          project: {
+            ...state.project,
+            tracks: state.project.tracks.map((t): Track =>
+              t.id === trackId && t.kind === 'synth'
+                ? { ...t, synthParams: { ...t.synthParams, [param]: clamp01(value) } }
+                : t
+            ),
+          },
+        })),
+
+      setSamplerConfig: (trackId, cfg) =>
+        set((state) => ({
+          project: {
+            ...state.project,
+            tracks: state.project.tracks.map((t): Track => {
+              if (t.id !== trackId || t.kind !== 'sampler') return t;
+              return {
+                ...t,
+                sampleId: cfg.sampleId !== undefined ? cfg.sampleId : t.sampleId,
+                mode: cfg.mode,
+                rootNote: cfg.rootNote !== undefined ? clampMidi(cfg.rootNote) : t.rootNote,
+              };
+            }),
           },
         })),
     };

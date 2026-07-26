@@ -5,11 +5,27 @@
  * pieces of logic stay trivially unit-testable in isolation.
  */
 
-import type { DrumTrack, DrumType, Note, Pattern, StepData, Track } from './project-types';
+import type {
+  DrumTrack,
+  DrumType,
+  Note,
+  Pattern,
+  SamplerTrack,
+  StepData,
+  SynthPresetId,
+  SynthTrack,
+  Track,
+} from './project-types';
 
 export const MAX_DRUM_TRACKS = 8;
 export const PATTERN_NAME_MAX_LEN = 40;
 const DEFAULT_STEP_VELOCITY = 0.8;
+
+/** Piano-roll pitch range (spec §5.3: "range ≥ 4 octaves"): C2..C6 inclusive, 49 semitones. */
+export const PIANO_ROLL_MIN_MIDI = 36;
+export const PIANO_ROLL_MAX_MIDI = 84;
+const DEFAULT_ROOT_NOTE = 60; // C4
+const DEFAULT_NOTE_VELOCITY = 0.8;
 
 const TRACK_COLOR_TOKENS = [
   'var(--track-1)',
@@ -26,6 +42,13 @@ const DRUM_TRACK_LABELS: Record<DrumType, string> = {
   'hihat-open': 'Open Hat',
   clap: 'Clap',
   tom808: '808',
+};
+
+const SYNTH_PRESET_LABELS: Record<SynthPresetId, string> = {
+  bass: 'Bass',
+  lead: 'Lead',
+  pad: 'Pad',
+  keys: 'Keys',
 };
 
 export function clamp(value: number, min: number, max: number): number {
@@ -51,6 +74,10 @@ export function truncateName(name: string): string {
 
 export function drumTrackLabel(drumType: DrumType): string {
   return DRUM_TRACK_LABELS[drumType];
+}
+
+export function synthPresetLabel(preset: SynthPresetId): string {
+  return SYNTH_PRESET_LABELS[preset];
 }
 
 export function nextTrackColor(existingTrackCount: number): string {
@@ -121,6 +148,53 @@ export function createDrumTrack(id: string, drumType: DrumType, color: string): 
     synthParams: {},
   };
 }
+
+export function createSynthTrack(id: string, preset: SynthPresetId, color: string): SynthTrack {
+  return {
+    id,
+    name: synthPresetLabel(preset),
+    color,
+    volume: 0,
+    pan: 0,
+    mute: false,
+    solo: false,
+    effects: [],
+    kind: 'synth',
+    preset,
+    synthParams: {},
+  };
+}
+
+export function createSamplerTrack(id: string, color: string): SamplerTrack {
+  return {
+    id,
+    name: 'Sampler',
+    color,
+    volume: 0,
+    pan: 0,
+    mute: false,
+    solo: false,
+    effects: [],
+    kind: 'sampler',
+    sampleId: null,
+    mode: 'one-shot',
+    rootNote: DEFAULT_ROOT_NOTE,
+    playbackParams: {},
+  };
+}
+
+/** True if two notes on the same pitch would sound at overlapping steps. */
+export function notesOverlap(a: Pick<Note, 'pitch' | 'startStep' | 'duration'>, b: Pick<Note, 'pitch' | 'startStep' | 'duration'>): boolean {
+  if (a.pitch !== b.pitch) return false;
+  return a.startStep < b.startStep + b.duration && b.startStep < a.startStep + a.duration;
+}
+
+export function clampMidi(midi: number): number {
+  return clamp(Math.round(midi), PIANO_ROLL_MIN_MIDI, PIANO_ROLL_MAX_MIDI);
+}
+
+/** Default velocity for a freshly-drawn note. */
+export const DEFAULT_DRAWN_NOTE_VELOCITY = DEFAULT_NOTE_VELOCITY;
 
 /**
  * Mute/solo resolution shared by the UI and the audio engine's scheduler:
