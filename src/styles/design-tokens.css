@@ -1,0 +1,29 @@
+/**
+ * design-tokens.css — "Analog warm" tokens (design spec §6).
+ * Inspired by hardware synths (Teenage Engineering OP-1, Roland):
+ * restrained palette, flat borders instead of shadows, no gradients/neon.
+ */
+
+:root {
+  --bg: #ede6da;
+  --panel: #e3daca;
+  --panel-raised: #f2ecdf;
+  --panel-dim: #d7cbb2;
+  --ink: #26221b;
+  --ink-muted: #6f6758;
+  --accent: #c8501e;
+
+  --track-1: #6b7a4f;
+  --track-2: #b0563b;
+  --track-3: #c99a2e;
+  --track-4: #4e6e78;
+  --track-5: #7a5c6e;
+
+  --border: 1px solid #26221b;
+  --radius: 3px;
+
+  --font-ui: 'Space Grotesk', system-ui, sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, monospace;
+
+  --transition-fast: 150ms ease;
+}

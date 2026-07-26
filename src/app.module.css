@@ -1,0 +1,47 @@
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 16px;
+  border-bottom: var(--border);
+}
+
+.tab,
+.tabActive {
+  padding: 4px 12px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: var(--radius);
+  color: var(--ink-muted);
+  border: none;
+  background: transparent;
+}
+
+.tabActive {
+  background: var(--panel-raised);
+  color: var(--ink);
+  border: var(--border);
+}
+
+.tabContent {
+  flex: 1;
+  padding: 16px;
+}
+
+.mixerDrawer {
+  min-height: 48px;
+  background: var(--panel);
+  border-top: var(--border);
+}

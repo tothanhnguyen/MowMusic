@@ -1,0 +1,21 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.text {
+  font-family: var(--font-ui);
+  font-size: 20px;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  border: var(--border);
+  border-radius: var(--radius);
+  padding: 16px 32px;
+  background: var(--panel-raised);
+}

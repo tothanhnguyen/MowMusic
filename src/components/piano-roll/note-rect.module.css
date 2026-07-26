@@ -1,0 +1,22 @@
+.note {
+  position: relative;
+  height: 100%;
+  margin: 1px 0;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  cursor: grab;
+  touch-action: none;
+}
+
+.note:hover {
+  filter: brightness(1.05);
+}
+
+.resizeHandle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+}

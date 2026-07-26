@@ -1,0 +1,66 @@
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 8px;
+  background: var(--panel);
+  border: var(--border);
+  border-radius: var(--radius);
+}
+
+.swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.name {
+  flex: 1;
+  text-align: left;
+  font-size: 12px;
+  padding: 2px 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name:disabled {
+  cursor: default;
+}
+
+.controls {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.badge {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+  line-height: 1;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+}
+
+.badgeActive {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.remove {
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--ink-muted);
+}
+
+.remove:hover {
+  color: var(--accent);
+}
