@@ -7,6 +7,7 @@
 import { useEffect } from 'react';
 import { startEngineSync } from './audio/engine-sync';
 import { AudioUnlockOverlay } from './components/common/audio-unlock-overlay';
+import { Toast } from './components/common/toast';
 import { PatternView } from './components/sequencer/pattern-view';
 import { TransportBar } from './components/transport/transport-bar';
 import { useKeyboardShortcuts } from './hooks/use-keyboard-shortcuts';
@@ -53,6 +54,7 @@ export function App() {
       <div className={styles.mixerDrawer}>{/* Mixer channel strips — phase 4 */}</div>
 
       <AudioUnlockOverlay />
+      <Toast />
     </div>
   );
 }

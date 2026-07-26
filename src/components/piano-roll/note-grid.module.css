@@ -1,0 +1,28 @@
+.scrollArea {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+  background: var(--panel-raised);
+  border: var(--border);
+  border-radius: var(--radius);
+}
+
+.grid {
+  position: relative;
+  display: grid;
+}
+
+.whiteRow {
+  background: var(--panel-raised);
+  border-bottom: 1px solid rgba(38, 34, 27, 0.08);
+}
+
+.blackRow {
+  background: var(--panel-dim);
+  border-bottom: 1px solid rgba(38, 34, 27, 0.08);
+}
+
+.createLayer {
+  cursor: crosshair;
+  touch-action: none;
+}

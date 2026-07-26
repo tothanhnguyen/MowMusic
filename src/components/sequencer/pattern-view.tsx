@@ -4,8 +4,10 @@
  * under that.
  */
 
+import { useState } from 'react';
+import { PianoRollOverlay } from '../piano-roll/piano-roll-overlay';
 import { useProjectStore } from '../../store/project-store';
-import { AddDrumTrackMenu } from './add-drum-track-menu';
+import { AddTrackMenu } from './add-track-menu';
 import { PatternSwitcher } from './pattern-switcher';
 import styles from './pattern-view.module.css';
 import { StepGrid } from './step-grid';
@@ -17,6 +19,7 @@ export function PatternView() {
   const pattern = useProjectStore(
     (s) => s.project.patterns.find((p) => p.id === s.currentPatternId) ?? s.project.patterns[0]
   );
+  const [pianoRollTrackId, setPianoRollTrackId] = useState<string | null>(null);
 
   return (
     <div className={styles.view}>
@@ -27,9 +30,12 @@ export function PatternView() {
           pattern={pattern}
           tracks={tracks}
           renderTrackHeader={(track) => <TrackHeader track={track} />}
+          onOpenPianoRoll={setPianoRollTrackId}
         />
       )}
-      <AddDrumTrackMenu />
+      <AddTrackMenu />
+
+      {pianoRollTrackId && <PianoRollOverlay trackId={pianoRollTrackId} onClose={() => setPianoRollTrackId(null)} />}
     </div>
   );
 }

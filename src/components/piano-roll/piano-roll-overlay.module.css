@@ -1,0 +1,48 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--bg);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--ink);
+}
+
+.title {
+  font-weight: 600;
+}
+
+.subtitle {
+  color: var(--ink-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.close {
+  margin-left: auto;
+  padding: 4px 10px;
+  font-size: 12px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.close:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
