@@ -24,7 +24,7 @@
 
 | # | Phase | Status | File |
 |---|-------|--------|------|
-| 1 | Foundation: scaffold, tokens, AudioEngine + Transport | Not started | [phase-01](./phase-01-foundation-scaffold-audio-engine.md) |
+| 1 | Foundation: scaffold, tokens, AudioEngine + Transport | Complete | [phase-01](./phase-01-foundation-scaffold-audio-engine.md) |
 | 2 | Step sequencer + drum synthesis | Not started | [phase-02](./phase-02-step-sequencer-drum-synthesis.md) |
 | 3 | Piano roll + synth presets + sampler | Not started | [phase-03](./phase-03-piano-roll-synth-sampler.md) |
 | 4 | Song mode + mixer + effects | Not started | [phase-04](./phase-04-song-mode-mixer-effects.md) |

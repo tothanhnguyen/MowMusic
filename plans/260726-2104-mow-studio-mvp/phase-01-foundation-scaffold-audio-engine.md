@@ -8,7 +8,7 @@
 ## Overview
 
 - **Priority:** P0 — mọi phase sau phụ thuộc
-- **Status:** Not started
+- **Status:** Complete
 - Scaffold Vite + React + TS, design tokens Analog warm, project store, AudioEngine skeleton với Transport (play/stop/BPM/swing/metronome), audio-unlock overlay.
 
 ## Key Insights
@@ -54,8 +54,8 @@ tests/serialize.test.ts
 
 **Interfaces produces:** CSS vars `--bg`, `--panel`, `--ink`, `--accent`, `--track-1..5`, `--font-ui`, `--font-mono`; layout `app.tsx` với 3 slot.
 
-- [ ] `npm create vite@latest . -- --template react-ts`; cài `zustand tone idb`; dev deps `vitest @types/node`
-- [ ] `design-tokens.css`:
+- [x] `npm create vite@latest . -- --template react-ts`; cài `zustand tone idb`; dev deps `vitest @types/node`
+- [x] `design-tokens.css`:
 
 ```css
 :root {
@@ -69,8 +69,8 @@ tests/serialize.test.ts
 }
 ```
 
-- [ ] `app.tsx`: grid rows `auto 1fr auto` — TransportBar / main area (placeholder tabs) / mixer drawer placeholder. Fonts qua Fontsource (`@fontsource/space-grotesk`, `@fontsource/space-mono`) — không dùng Google Fonts CDN
-- [ ] `npm run build` + `npx tsc --noEmit` sạch; commit `feat: scaffold vite app with analog-warm design tokens`
+- [x] `app.tsx`: grid rows `auto 1fr auto` — TransportBar / main area (placeholder tabs) / mixer drawer placeholder. Fonts qua Fontsource (`@fontsource/space-grotesk`, `@fontsource/space-mono`) — không dùng Google Fonts CDN
+- [x] `npm run build` + `npx tsc --noEmit` sạch; commit `feat: scaffold vite app with analog-warm design tokens`
 
 ### Task 2: Types + store + tests
 
@@ -97,9 +97,9 @@ setMetronome(on: boolean)
 // state ngoài project: playing, metronomeOn, currentPatternId, activeTab: 'pattern'|'song'
 ```
 
-- [ ] Viết failing tests: `setBpm(300)` → clamp 240; `setBpm(10)` → clamp 40; default project có 4 drum tracks + 1 pattern 16 steps; `JSON.parse(JSON.stringify(project))` deep-equal project (serializable)
-- [ ] `npx vitest run` → FAIL → implement types + store + `create-default-project.ts` → PASS
-- [ ] Commit `feat: add project types and zustand store`
+- [x] Viết failing tests: `setBpm(300)` → clamp 240; `setBpm(10)` → clamp 40; default project có 4 drum tracks + 1 pattern 16 steps; `JSON.parse(JSON.stringify(project))` deep-equal project (serializable)
+- [x] `npx vitest run` → FAIL → implement types + store + `create-default-project.ts` → PASS
+- [x] Commit `feat: add project types and zustand store`
 
 ### Task 3: AudioEngine + Transport + metronome + engine-sync
 
@@ -125,28 +125,28 @@ export function startEngineSync(): () => void
 // subscribe store: bpm→setBpm, swing→setSwing, playing→play/stop, metronomeOn→setMetronome
 ```
 
-- [ ] `audio-engine.ts`: bọc `Tone.getTransport()`; metronome dùng `transport.scheduleRepeat` mỗi `'4n'`, click = `Tone.Synth` ngắn (freq 1000 downbeat / 800 còn lại, envelope decay 0.05)
-- [ ] `engine-sync.ts` dùng `store.subscribe` với selector so sánh từng field (Zustand `subscribeWithSelector` middleware)
-- [ ] `audio-unlock-overlay.tsx`: overlay full-screen chữ "MOW — click to start"; click → `audioEngine.init()` → ẩn overlay (state `audioReady` trong store)
-- [ ] Manual test: metronome đều, đổi BPM live không giật, swing nghe được ở 16th clicks (bật metronome '16n' tạm để nghe — xóa sau)
-- [ ] Commit `feat: audio engine skeleton with transport and metronome`
+- [x] `audio-engine.ts`: bọc `Tone.getTransport()`; metronome dùng `transport.scheduleRepeat` mỗi `'4n'`, click = `Tone.Synth` ngắn (freq 1000 downbeat / 800 còn lại, envelope decay 0.05)
+- [x] `engine-sync.ts` dùng `store.subscribe` với selector so sánh từng field (Zustand `subscribeWithSelector` middleware)
+- [x] `audio-unlock-overlay.tsx`: overlay full-screen chữ "MOW — click to start"; click → `audioEngine.init()` → ẩn overlay (state `audioReady` trong store)
+- [ ] Manual test: metronome đều, đổi BPM live không giật, swing nghe được ở 16th clicks (bật metronome '16n' tạm để nghe — xóa sau) — **needs human listening in browser, not verifiable in this headless session**
+- [x] Commit `feat: audio engine skeleton with transport and metronome`
 
 ### Task 4: Transport bar UI + knob + shortcuts
 
 **Interfaces produces:** `<Knob value min max onChange label size?>` (SVG, drag dọc = chỉnh, double-click = reset default); `<BpmControl>` (mono font, drag dọc ±1/px, click để gõ số).
 
-- [ ] `transport-bar.tsx`: logo chữ "MOW", play/stop (▶/■), record placeholder (đỏ, disabled đến phase 5), BPM, swing knob, metronome toggle, chỗ trống cho export button (phase 5)
-- [ ] `knob.tsx`: SVG vòng cung 270°, kim chỉ, drag dọc (pointer capture), `onChange` throttle qua rAF
-- [ ] `use-keyboard-shortcuts.ts`: Space toggle play (ignore khi focus input)
-- [ ] Manual checklist: Space hoạt động, BPM drag mượt, tab-focus không vỡ layout
-- [ ] `npm run build` sạch; commit `feat: transport bar with bpm control and knob component`
+- [x] `transport-bar.tsx`: logo chữ "MOW", play/stop (▶/■), record placeholder (đỏ, disabled đến phase 5), BPM, swing knob, metronome toggle, chỗ trống cho export button (phase 5)
+- [x] `knob.tsx`: SVG vòng cung 270°, kim chỉ, drag dọc (pointer capture), `onChange` throttle qua rAF
+- [x] `use-keyboard-shortcuts.ts`: Space toggle play (ignore khi focus input)
+- [ ] Manual checklist: Space hoạt động, BPM drag mượt, tab-focus không vỡ layout — **needs human verification in browser, not verifiable in this headless session**
+- [x] `npm run build` sạch; commit `feat: transport bar with bpm control and knob component`
 
 ## Todo List
 
-- [ ] Task 1: Scaffold + tokens + layout
-- [ ] Task 2: Types + store + tests pass
-- [ ] Task 3: Engine + transport + metronome
-- [ ] Task 4: Transport bar UI + shortcuts
+- [x] Task 1: Scaffold + tokens + layout
+- [x] Task 2: Types + store + tests pass
+- [x] Task 3: Engine + transport + metronome
+- [x] Task 4: Transport bar UI + shortcuts
 
 ## Success Criteria
 
